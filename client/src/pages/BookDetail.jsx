@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/axios';
 import { useReadingList } from '../context/ReadingListContext';
 
 function BookDetail() {
@@ -10,6 +10,10 @@ function BookDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [requestMessage, setRequestMessage] = useState('');
+  const [requestError, setRequestError] = useState('');
+  const [requesting, setRequesting] = useState(false);
+
   const { readingList, addBook, removeBook } = useReadingList();
 
   useEffect(() => {
@@ -18,9 +22,7 @@ function BookDetail() {
         setLoading(true);
         setError('');
 
-        const response = await axios.get(
-          `${import.meta.env.VITE_API_URL}/books/${id}`
-        );
+        const response = await api.get(`/books/${id}`);
 
         setBook(response.data);
       } catch (err) {
@@ -33,6 +35,46 @@ function BookDetail() {
 
     fetchBook();
   }, [id]);
+
+  const handleReadingList = () => {
+    const isAdded = readingList.some(
+      (item) => item.id === book.id
+    );
+
+    if (isAdded) {
+      removeBook(book.id);
+    } else {
+      addBook(book);
+    }
+  };
+
+  const handleBorrowRequest = async () => {
+    if (!localStorage.getItem('token')) {
+      setRequestError('Please log in before requesting to borrow a book.');
+      return;
+    }
+
+    try {
+      setRequesting(true);
+      setRequestMessage('');
+      setRequestError('');
+
+      await api.post('/borrow-requests', {
+        bookId: book.id,
+      });
+
+      setRequestMessage(
+        'Your borrow request has been submitted successfully!'
+      );
+    } catch (err) {
+      setRequestError(
+        err.response?.data?.message ||
+          'Unable to submit your borrow request. Please try again.'
+      );
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   if (loading) {
     return <p>Loading book details...</p>;
@@ -49,14 +91,6 @@ function BookDetail() {
   const isAdded = readingList.some(
     (item) => item.id === book.id
   );
-
-  const handleReadingList = () => {
-    if (isAdded) {
-      removeBook(book.id);
-    } else {
-      addBook(book);
-    }
-  };
 
   return (
     <main className="container">
@@ -85,6 +119,24 @@ function BookDetail() {
       <button onClick={handleReadingList}>
         {isAdded ? 'Remove from Reading List' : 'Add to Reading List'}
       </button>
+
+      <br />
+      <br />
+
+      <button
+        onClick={handleBorrowRequest}
+        disabled={requesting}
+      >
+        {requesting ? 'Submitting...' : 'Request to Borrow'}
+      </button>
+
+      {requestMessage && (
+        <p role="status">{requestMessage}</p>
+      )}
+
+      {requestError && (
+        <p role="alert">{requestError}</p>
+      )}
 
       <br />
       <br />
