@@ -16,6 +16,8 @@ It uses Prisma ORM to communicate with a PostgreSQL relational database and Nest
 - **PostgreSQL:** Relational database.
 - **Supabase:** Hosted PostgreSQL database.
 - **Node.js:** JavaScript runtime.
+- **JWT:** User authentication.
+- **bcryptjs:** Password hashing.
 
 ## Database Schema
 
@@ -62,11 +64,12 @@ Fields include:
 - isbn
 - publishedYear
 - description
+- totalCopies
 - genreId
 - createdAt
 - updatedAt
 
-Each book belongs to one genre through the `genreId` foreign key.
+Each book belongs to one genre through the `genreId` foreign key. The `totalCopies` field records the total number of copies of a book in the library.
 
 ## Schema Decisions
 
@@ -99,15 +102,36 @@ library-management-system/
     │   └── seed.ts
     │
     ├── src/
+    │   ├── auth/
+    │   │   ├── decorators/
+    │   │   ├── dto/
+    │   │   ├── guards/
+    │   │   ├── strategies/
+    │   │   ├── auth.controller.ts
+    │   │   ├── auth.module.ts
+    │   │   └── auth.service.ts
+    │   │
+    │   ├── books/
+    │   │   ├── dto/
+    │   │   ├── books.controller.ts
+    │   │   ├── books.module.ts
+    │   │   └── books.service.ts
+    │   │
+    │   ├── genres/
+    │   │   ├── dto/
+    │   │   ├── genres.controller.ts
+    │   │   ├── genres.module.ts
+    │   │   └── genres.service.ts
+    │   │
     │   ├── prisma/
     │   │   ├── prisma.module.ts
     │   │   └── prisma.service.ts
+    │   │
     │   ├── app.module.ts
     │   ├── app.controller.ts
     │   ├── app.service.ts
     │   └── main.ts
     │
-    ├── .env
     ├── .env.example
     ├── package.json
     └── prisma.config.ts
@@ -137,13 +161,14 @@ npm install
 
 Create a `.env` file using `.env.example` as a template.
 
-Add your PostgreSQL connection string:
+Configure the following variables:
 
 ```env
 DATABASE_URL="your_postgresql_connection_string"
+JWT_SECRET="your_secure_jwt_secret"
 ```
 
-Never commit your actual database credentials to GitHub.
+Never commit actual database credentials or secret keys to GitHub.
 
 ### 5. Apply database migrations
 
@@ -178,6 +203,49 @@ The application runs locally at:
 ```text
 http://localhost:3000
 ```
+
+## API Endpoints
+
+### Authentication
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/register` | Register a new user |
+| POST | `/auth/login` | Login and generate JWT access token |
+
+### Genres
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/genres` | Create a genre |
+| GET | `/genres` | Retrieve all genres |
+| GET | `/genres/:id` | Retrieve a specific genre |
+| PATCH | `/genres/:id` | Update a genre |
+| DELETE | `/genres/:id` | Delete a genre |
+
+### Books
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/books` | Create a book |
+| GET | `/books` | Retrieve books |
+| GET | `/books/:id` | Retrieve a specific book |
+| PATCH | `/books/:id` | Update a book |
+| DELETE | `/books/:id` | Delete a book |
+
+The books endpoint supports:
+- Filtering by `genreId`.
+- Searching by title or author.
+- Pagination using `page` and `limit`.
+
+Book creation, updating, and deletion require authentication and the LIBRARIAN role. Book retrieval endpoints are publicly accessible.
+
+## Security
+
+- Passwords are hashed using bcryptjs before being stored.
+- JWT is used to authenticate users.
+- Role-based access control distinguishes between PATRON and LIBRARIAN users.
+- DTO validation ensures incoming request data follows the defined validation rules.
 
 ## Testing
 

@@ -7,13 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Defines the roles available in our library system
-enum Role {
-  PATRON
-  LIBRARIAN
-}
-
-// Stores users of the library system
 model User {
   id        Int      @id @default(autoincrement())
   name      String
@@ -24,28 +17,30 @@ model User {
   updatedAt DateTime @updatedAt
 }
 
-// Stores book genres
 model Genre {
   id          Int      @id @default(autoincrement())
   name        String   @unique
   description String?
-  books       Book[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  books       Book[]
 }
 
-// Stores books in the library
 model Book {
   id            Int      @id @default(autoincrement())
   title         String
   author        String
   isbn          String   @unique
+  totalCopies   Int      @default(0)
   publishedYear Int?
   description   String?
+  genreId       Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  genre         Genre    @relation(fields: [genreId], references: [id])
+}
 
-  genreId Int
-  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Restrict)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum Role {
+  PATRON
+  LIBRARIAN
 }
